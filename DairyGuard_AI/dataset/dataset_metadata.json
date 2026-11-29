@@ -1,0 +1,28 @@
+{
+    "dataset_name": "DairyGuard AI Multi-Parameter Dairy Quality Benchmark",
+    "description": "Synthesized benchmark dataset calibrated against international dairy quality standards (Codex Alimentarius STAN 206-1999, FSSAI Food Safety Standards, US Grade A PMO). Features realistic physiological covariance for Cow and Buffalo milk across normal and defective samples.",
+    "academic_reference": "Based on research in applying Naive Bayes Classifiers for anomaly detection in food processing & dairy quality verification.",
+    "sample_count": 2500,
+    "created_at": "2026-11-25 19:32:34",
+    "features": {
+        "milk_type_encoded": "Categorical binary flag (0: Cow, 1: Buffalo)",
+        "temperature": "Storage temperature in degrees Celsius (\u00b0C). Target chilling range: 2.0 - 4.0 \u00b0C",
+        "ph": "Hydrogen ion concentration exponent. Fresh milk reference: 6.50 - 6.80",
+        "acidity": "Titratable acidity expressed as % lactic acid. Fresh reference: 0.12 - 0.17 %",
+        "fat": "Milk fat percentage (w/w). Cow: 3.2 - 4.8 %, Buffalo: 6.0 - 8.5 %",
+        "protein": "Crude milk protein percentage (w/w). Cow: 3.0 - 3.7 %, Buffalo: 3.5 - 4.3 %",
+        "lactose": "Milk sugar percentage. Reference: 4.4 - 5.3 %",
+        "density": "Specific gravity / density at 20\u00b0C in g/cm\u00b3. Reference: 1.0280 - 1.0345",
+        "conductivity": "Electrical conductivity in mS/cm. Reference: 4.0 - 5.3 mS/cm",
+        "somatic_cell_count": "Cell count per microliter x 1000 cells/mL. Healthy udder < 200",
+        "bacterial_count": "Total Viable Count (TVC) in x10\u00b3 CFU/mL. Grade A quality < 100"
+    },
+    "target_distribution": {
+        "Normal Milk": 875,
+        "Spoilage-Related Anomaly": 450,
+        "Temperature Anomaly": 400,
+        "Possible Adulteration": 400,
+        "Composition Anomaly": 375
+    },
+    "disclaimer": "Academic demonstration dataset generated for non-destructive rapid screening simulation. Confirmatory testing must use ISO / AOAC official analytical procedures."
+}

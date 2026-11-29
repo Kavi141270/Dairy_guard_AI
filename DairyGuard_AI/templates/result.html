@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block title %}Analysis Result | {{ sample.sample_id }} | DairyGuard AI{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge bg-secondary">Analysis Report</span>
+            <span class="text-muted small">Generated: {{ sample.created_at }}</span>
+        </div>
+        <h1 class="page-title">Milk Sample Diagnosis: {{ sample.sample_id }}</h1>
+        <p class="page-subtitle mb-0">Supplier: <strong class="text-dark">{{ sample.supplier_name }}</strong> | Species: <strong class="text-dark">{{ sample.milk_type }} Milk</strong></p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <a href="{{ url_for('download_report', sample_id=sample.sample_id) }}" class="btn btn-success shadow-sm d-inline-flex align-items-center gap-2">
+            <i class="bi bi-file-earmark-pdf-fill"></i> Download PDF Report
+        </a>
+        <a href="{{ url_for('analyze_sample') }}" class="btn btn-dairy-outline">
+            <i class="bi bi-plus-lg me-1"></i> Analyze Another
+        </a>
+    </div>
+</div>
+
+<!-- Section 1: Executive Verdict Hero Banner -->
+<div class="verdict-banner {% if sample.overall_status == 'NORMAL' %}verdict-normal{% else %}verdict-abnormal{% endif %}">
+    <div class="row align-items-center g-3">
+        <div class="col-md-8">
+            <div class="d-flex align-items-center gap-3 mb-2">
+                {% if sample.overall_status == 'NORMAL' %}
+                    <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 52px; height: 52px; font-size: 1.75rem;">
+                        <i class="bi bi-check2"></i>
+                    </div>
+                    <div>
+                        <h2 class="h3 fw-bold text-success mb-0">CONFORMING MILK SAMPLE — NORMAL</h2>
+                        <span class="text-dark fw-medium small">All physiological measurements meet established dairy intake quality standards.</span>
+                    </div>
+                {% else %}
+                    <div class="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 52px; height: 52px; font-size: 1.75rem;">
+                        <i class="bi bi-exclamation-triangle"></i>
+                    </div>
+                    <div>
+                        <h2 class="h3 fw-bold text-danger mb-0">ANOMALY DETECTED — ABNORMAL</h2>
+                        <span class="text-dark fw-medium small">Quality non-conformances identified by Gaussian Naive Bayes screening.</span>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Primary and Secondary Anomaly Badges -->
+            <div class="mt-3 d-flex flex-wrap align-items-center gap-2">
+                <span class="text-muted small fw-bold">PRIMARY DIAGNOSIS:</span>
+                {% if sample.primary_anomaly == 'Normal Milk' %}
+                    <span class="badge bg-success fs-6">Standard Milk Quality</span>
+                {% elif sample.primary_anomaly == 'Spoilage-Related Anomaly' %}
+                    <span class="badge bg-warning text-dark fs-6"><i class="bi bi-biohazard me-1"></i> Spoilage-Related Anomaly</span>
+                {% elif sample.primary_anomaly == 'Temperature Anomaly' %}
+                    <span class="badge bg-primary fs-6"><i class="bi bi-thermometer-high me-1"></i> Temperature Abuse Anomaly</span>
+                {% elif sample.primary_anomaly == 'Possible Adulteration' %}
+                    <span class="badge fs-6 text-white" style="background-color: #db2777;"><i class="bi bi-moisture me-1"></i> Possible Adulteration</span>
+                {% else %}
+                    <span class="badge fs-6 text-white" style="background-color: #7c3aed;"><i class="bi bi-diagram-3 me-1"></i> Composition Anomaly</span>
+                {% endif %}
+
+                {% if sample.secondary_anomalies %}
+                    <span class="text-muted small fw-bold ms-2">CO-OCCURRING DEFECTS:</span>
+                    {% for sec in sample.secondary_anomalies %}
+                        <span class="badge bg-secondary-subtle text-dark border">{{ sec }}</span>
+                    {% endfor %}
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-md-4 text-md-end">
+            <div class="bg-white p-3 rounded-3 shadow-sm border d-inline-block text-center" style="min-width: 200px;">
+                <div class="text-muted small fw-semibold text-uppercase">Model Confidence</div>
+                <div class="display-6 fw-bold {% if sample.overall_status == 'NORMAL' %}text-success{% else %}text-danger{% endif %}">
+                    {{ (sample.confidence_score * 100)|round(1) }}%
+                </div>
+                <div class="text-muted" style="font-size: 0.72rem;">Gaussian Naive Bayes Posterior</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Section 2: Detailed Parameter Audit Table -->
+    <div class="col-lg-8">
+        <div class="content-card mb-4">
+            <div class="content-card-header">
+                <h5 class="content-card-title">
+                    <i class="bi bi-table text-primary"></i> Parameter Audit vs Standard {{ sample.milk_type }} Milk Limits
+                </h5>
+                <span class="badge bg-light text-dark border">Codex / FSSAI Reference</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="dg-table">
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Measured Value</th>
+                            <th>Expected Range</th>
+                            <th>Variance / Deviation</th>
+                            <th>Audit Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in sample.audit_results %}
+                            <tr>
+                                <td class="fw-semibold text-dark">{{ p.name }}</td>
+                                <td>
+                                    <span class="fw-bold {% if p.status == 'CRITICAL' %}text-danger{% elif p.status == 'WARNING' %}text-warning{% else %}text-dark{% endif %}">
+                                        {{ p.measured }} {{ p.unit }}
+                                    </span>
+                                </td>
+                                <td class="text-muted">{{ p.min }} – {{ p.max }} {{ p.unit }}</td>
+                                <td class="small">
+                                    {% if p.status == 'NORMAL' %}
+                                        <span class="text-success"><i class="bi bi-check-circle me-1"></i> In Spec</span>
+                                    {% else %}
+                                        <span class="{% if p.status == 'CRITICAL' %}text-danger fw-bold{% else %}text-warning fw-medium{% endif %}">
+                                            {{ p.difference }}
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if p.status == 'CRITICAL' %}
+                                        <span class="badge-status badge-status-abnormal">CRITICAL</span>
+                                    {% elif p.status == 'WARNING' %}
+                                        <span class="badge-status badge-status-warning">WARNING</span>
+                                    {% else %}
+                                        <span class="badge-status badge-status-normal">NORMAL</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Section 3: Diagnostic Root Cause Explanations -->
+        <div class="content-card mb-4">
+            <div class="content-card-header">
+                <h5 class="content-card-title">
+                    <i class="bi bi-question-diamond text-warning"></i> Why Was This Anomaly Detected? (Root Cause Explanation)
+                </h5>
+            </div>
+
+            {% set abnormal_items = [] %}
+            {% for it in sample.audit_results %}
+                {% if it.status != 'NORMAL' %}
+                    {% set _ = abnormal_items.append(it) %}
+                {% endif %}
+            {% endfor %}
+
+            {% if abnormal_items %}
+                <div class="d-flex flex-column gap-3">
+                    {% for item in abnormal_items %}
+                        <div class="p-3 rounded-3 border-start border-4 {% if item.status == 'CRITICAL' %}border-danger bg-danger-subtle bg-opacity-25{% else %}border-warning bg-warning-subtle bg-opacity-25{% endif %}">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <strong class="text-dark">{{ item.name }} ({{ item.measured }} {{ item.unit }})</strong>
+                                <span class="badge {% if item.status == 'CRITICAL' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                                    {{ item.status }}
+                                </span>
+                            </div>
+                            <p class="mb-0 text-slate small">{{ item.explanation }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="alert alert-success d-flex align-items-center mb-0">
+                    <i class="bi bi-check-circle-fill fs-4 me-3 text-success"></i>
+                    <div>
+                        <div class="fw-bold">No Quality Non-Conformances Detected</div>
+                        <div class="small">All physical, chemical, and microbiological indicators are within healthy biological tolerances for fresh chilled {{ sample.milk_type }} milk.</div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Section 4: Corrective Actions and Standard Recommendations -->
+        <div class="content-card">
+            <div class="content-card-header">
+                <h5 class="content-card-title">
+                    <i class="bi bi-clipboard2-check text-success"></i> Prescribed Corrective Actions &amp; Laboratory Protocol
+                </h5>
+                <span class="badge bg-success-subtle text-success border border-success-subtle">HACCP / Quality Control</span>
+            </div>
+
+            <p class="text-muted small mb-3">
+                Actionable guidelines based on dairy processing best practices and food safety regulatory requirements:
+            </p>
+
+            <ul class="action-list">
+                {% for action in sample.corrective_actions %}
+                    <li class="action-item">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span class="text-dark small fw-medium">{{ action }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- Right Sidebar: ML Probabilities & Disclaimers -->
+    <div class="col-lg-4">
+        <!-- Class Posterior Probabilities Card -->
+        <div class="content-card mb-4">
+            <div class="content-card-header">
+                <h5 class="content-card-title">
+                    <i class="bi bi-bar-chart text-info"></i> Posterior Probabilities
+                </h5>
+                <span class="badge bg-light text-muted border">P(Class | Features)</span>
+            </div>
+
+            <p class="text-muted small">
+                Gaussian Naive Bayes calculated likelihood across all candidate diagnostic categories:
+            </p>
+
+            <div class="d-flex flex-column gap-3 mt-3">
+                {% for cat_name, prob_val in sample.class_probabilities.items() %}
+                    {% set pct = (prob_val * 100)|round(1) %}
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center small mb-1">
+                            <span class="fw-medium text-dark">{{ cat_name }}</span>
+                            <span class="fw-bold text-muted">{{ pct }}%</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar {% if cat_name == 'Normal Milk' %}bg-success{% elif cat_name == 'Spoilage-Related Anomaly' %}bg-warning{% elif cat_name == 'Temperature Anomaly' %}bg-primary{% elif cat_name == 'Possible Adulteration' %}bg-danger{% else %}bg-purple{% endif %}"
+                                 role="progressbar" style="width: {{ pct }}%;"></div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Machine Learning Explainability Card -->
+        <div class="content-card mb-4">
+            <div class="content-card-header">
+                <h5 class="content-card-title">
+                    <i class="bi bi-lightbulb text-warning"></i> AI Explainability Note
+                </h5>
+            </div>
+            <div class="small text-muted">
+                <p>
+                    <strong>Model Type:</strong> Continuous Gaussian Naive Bayes classifier. Under Bayes' theorem, the model computes the posterior probability using conditional Gaussian probability densities:
+                </p>
+                <div class="p-2 bg-light rounded text-center font-monospace text-dark mb-2" style="font-size: 0.78rem;">
+                    P(C_k | X) ∝ P(C_k) ∏ N(x_i; μ_ik, σ²_ik)
+                </div>
+                <p class="mb-0">
+                    <strong>Scientific Distinction:</strong> High model confidence (e.g. 99%) indicates that the sample closely mirrors the statistical profile of that category. It does <em>not</em> prove physical causation without confirmatory wet-chemistry laboratory analysis.
+                </p>
+            </div>
+        </div>
+
+        <!-- Download PDF Action Box -->
+        <div class="content-card bg-light border p-4 text-center">
+            <i class="bi bi-file-earmark-pdf text-danger display-4 mb-2 d-block"></i>
+            <h6 class="fw-bold text-dark">Official Analysis Report (PDF)</h6>
+            <p class="small text-muted mb-3">Download a formal laboratory document containing all measurements, deviations, and actions.</p>
+            <a href="{{ url_for('download_report', sample_id=sample.sample_id) }}" class="btn btn-success w-100 shadow-sm">
+                <i class="bi bi-download me-1"></i> Download PDF Report
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

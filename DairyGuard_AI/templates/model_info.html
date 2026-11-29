@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}ML Model Architecture &amp; Evaluation | DairyGuard AI{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge bg-primary">Academic AI/ML Architecture</span>
+            <span class="text-muted small">Updated: {{ metrics.trained_timestamp }}</span>
+        </div>
+        <h1 class="page-title">Gaussian Naive Bayes Model &amp; Performance Evaluation</h1>
+        <p class="page-subtitle mb-0">Academic project: <em>Applying a Naive Bayes Classifier for Anomaly Detection in the Food Industry – Dairy Industry</em>.</p>
+    </div>
+    <div>
+        <form action="{{ url_for('retrain_model_route') }}" method="POST">
+            <button type="submit" class="btn btn-dairy-outline shadow-sm">
+                <i class="bi bi-arrow-repeat me-1"></i> Retrain Model Pipeline
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Overall Metric Highlights -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-label">Model Accuracy</div>
+            <div class="stat-value text-success">{{ (metrics.overall_metrics.accuracy * 100)|round(2) }}%</div>
+            <div class="small text-muted mt-1">Stratified 80/20 Test Set</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-label">Macro Precision</div>
+            <div class="stat-value text-primary">{{ (metrics.overall_metrics.precision_macro * 100)|round(2) }}%</div>
+            <div class="small text-muted mt-1">Unweighted Class Average</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-label">Macro Recall</div>
+            <div class="stat-value text-info">{{ (metrics.overall_metrics.recall_macro * 100)|round(2) }}%</div>
+            <div class="small text-muted mt-1">Anomaly Sensitivity</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-label">Macro F1-Score</div>
+            <div class="stat-value text-purple" style="color: #7c3aed;">{{ (metrics.overall_metrics.f1_macro * 100)|round(2) }}%</div>
+            <div class="small text-muted mt-1">Harmonic Precision-Recall</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Mathematical Formulation & Method Explanation -->
+    <div class="col-lg-6">
+        <div class="content-card h-100 mb-0">
+            <div class="content-card-header">
+                <h5 class="content-card-title">
+                    <i class="bi bi-calculator text-primary"></i> Bayesian Mathematical Foundations
+                </h5>
+                <span class="badge bg-light text-muted border">Scikit-learn GaussianNB</span>
+            </div>
+
+            <p class="small text-muted mb-3">
+                Naive Bayes classifiers are probabilistic models based on <strong>Bayes' Theorem</strong> with the "naive" assumption of conditional independence among continuous measurement features given the class:
+            </p>
+
+            <div class="bg-light p-3 rounded-3 text-center mb-3">
+                <div class="font-monospace fw-bold text-dark fs-6 mb-1">
+                    P(C_k | X) = [ P(C_k) · ∏ P(x_i | C_k) ] / P(X)
+                </div>
+                <div class="small text-muted">
+                    where C_k represents one of the 5 milk quality categories, and x_i represents sensory/lab measurements.
+                </div>
+            </div>
+
+            <p class="small text-muted mb-2">
+                Since dairy measurements (temperature, pH, titratable acidity, fat, density) are continuous real numbers, each feature's likelihood is modeled via the <strong>Gaussian normal distribution</strong>:
+            </p>
+
+            <div class="bg-light p-3 rounded-3 text-center mb-3">
+                <div class="font-monospace fw-bold text-dark fs-6 mb-1">
+                    P(x_i | C_k) = (1 / √(2πσ²_ik)) · exp( - (x_i - μ_ik)² / (2σ²_ik) )
+                </div>
+                <div class="small text-muted">
+                    Parameters μ_ik (mean) and σ²_ik (variance) are estimated via Maximum Likelihood Estimation (MLE) on normalized training cohorts.
+                </div>
+            </div>
+
+            <div class="alert alert-light border small text-muted mb-0">
+                <i class="bi bi-info-circle text-primary me-1"></i> <strong>Multi-Label Architecture:</strong> In addition to the primary multi-class classifier, 4 binary GaussianNB sub-models evaluate simultaneous risks (e.g., secondary bacterial spoilage developing inside a temperature-abused container).
+            </div>
+        </div>
+    </div>
+
+    <!-- Confusion Matrix Heatmap Table -->
+    <div class="col-lg-6">
+        <div class="content-card h-100 mb-0">
+            <div class="content-card-header">
+                <h5 class="content-card-title">
+                    <i class="bi bi-grid-3x3 text-success"></i> Empirical Confusion Matrix (Test Cohort)
+                </h5>
+                <span class="badge bg-light text-dark border">{{ metrics.testing_samples }} Test Samples</span>
+            </div>
+
+            <p class="small text-muted mb-2">
+                Rows correspond to ground-truth laboratory classes; columns correspond to Gaussian Naive Bayes predictions:
+            </p>
+
+            <div class="table-responsive">
+                <table class="table table-bordered text-center align-middle small mb-2" style="font-size: 0.82rem;">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-start">True \ Predicted</th>
+                            {% for col_label in metrics.confusion_matrix.labels %}
+                                <th style="width: 17%;">{{ col_label.replace(' Anomaly', '').replace(' Milk', '') }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in metrics.confusion_matrix.matrix %}
+                            {% set row_idx = loop.index0 %}
+                            <tr>
+                                <td class="fw-bold text-start table-light">
+                                    {{ metrics.confusion_matrix.labels[row_idx].replace(' Anomaly', '').replace(' Milk', '') }}
+                                </td>
+                                {% for val in row %}
+                                    {% set col_idx = loop.index0 %}
+                                    {% if row_idx == col_idx %}
+                                        <td class="bg-success-subtle fw-bold text-success">{{ val }}</td>
+                                    {% elif val > 0 %}
+                                        <td class="bg-warning-subtle fw-bold text-warning">{{ val }}</td>
+                                    {% else %}
+                                        <td class="text-muted">0</td>
+                                    {% endif %}
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="small text-muted">
+                <span class="badge bg-success-subtle text-success border">Green</span> True Positives (Correct Classifications) &nbsp;|&nbsp;
+                <span class="badge bg-warning-subtle text-warning border">Yellow</span> Classification Cross-Talk / False Predictions
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Per-Class Performance Table -->
+<div class="content-card mb-4">
+    <div class="content-card-header">
+        <h5 class="content-card-title">
+            <i class="bi bi-bar-chart-steps text-info"></i> Per-Class Precision, Recall, and F1-Scores
+        </h5>
+        <span class="badge bg-light text-muted border">Detailed Classification Report</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="dg-table">
+            <thead>
+                <tr>
+                    <th>Quality Category</th>
+                    <th>Precision</th>
+                    <th>Recall (Sensitivity)</th>
+                    <th>F1-Score</th>
+                    <th>Support (Test Samples)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cls_name, p_metrics in metrics.per_class_metrics.items() %}
+                    <tr>
+                        <td class="fw-bold text-dark">{{ cls_name }}</td>
+                        <td>
+                            <span class="badge bg-light text-dark border">{{ (p_metrics.precision * 100)|round(1) }}%</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border">{{ (p_metrics.recall * 100)|round(1) }}%</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle fw-bold">{{ (p_metrics.f1_score * 100)|round(1) }}%</span>
+                        </td>
+                        <td class="text-muted">{{ p_metrics.support }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Multi-Label Sub-Models Summary -->
+<div class="content-card">
+    <div class="content-card-header">
+        <h5 class="content-card-title">
+            <i class="bi bi-diagram-2 text-primary"></i> Multi-Label Anomaly Domain Sub-Models
+        </h5>
+        <span class="badge bg-light text-dark border">Independent Binary Detectors</span>
+    </div>
+
+    <div class="row g-3">
+        {% for col_key, sub_m in metrics.sub_models_metrics.items() %}
+            <div class="col-md-6 col-lg-3">
+                <div class="p-3 bg-light rounded-3 border">
+                    <div class="fw-bold text-dark mb-1 small">{{ sub_m.name }}</div>
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <span class="text-muted small">Accuracy:</span>
+                        <span class="fw-bold text-success">{{ (sub_m.accuracy * 100)|round(1) }}%</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-1">
+                        <span class="text-muted small">F1-Score:</span>
+                        <span class="fw-bold text-primary">{{ (sub_m.f1_score * 100)|round(1) }}%</span>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

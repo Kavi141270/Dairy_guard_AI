@@ -1,0 +1,144 @@
+{
+    "model_architecture": "Gaussian Naive Bayes (Parametric Bayesian Classifier)",
+    "algorithm_family": "Generative Probabilistic Classifier",
+    "training_samples": 2000,
+    "testing_samples": 500,
+    "total_samples": 2500,
+    "feature_count": 11,
+    "feature_names": [
+        "milk_type_encoded",
+        "temperature",
+        "ph",
+        "acidity",
+        "fat",
+        "protein",
+        "lactose",
+        "density",
+        "conductivity",
+        "somatic_cell_count",
+        "bacterial_count"
+    ],
+    "classes": [
+        "Normal Milk",
+        "Spoilage-Related Anomaly",
+        "Temperature Anomaly",
+        "Possible Adulteration",
+        "Composition Anomaly"
+    ],
+    "overall_metrics": {
+        "accuracy": 0.986,
+        "precision_macro": 0.9848,
+        "recall_macro": 0.9844,
+        "f1_macro": 0.9845,
+        "f1_weighted": 0.9859
+    },
+    "per_class_metrics": {
+        "Normal Milk": {
+            "precision": 0.9886,
+            "recall": 0.9886,
+            "f1_score": 0.9886,
+            "support": 175
+        },
+        "Spoilage-Related Anomaly": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "support": 90
+        },
+        "Temperature Anomaly": {
+            "precision": 0.9877,
+            "recall": 1.0,
+            "f1_score": 0.9938,
+            "support": 80
+        },
+        "Possible Adulteration": {
+            "precision": 0.9756,
+            "recall": 1.0,
+            "f1_score": 0.9877,
+            "support": 80
+        },
+        "Composition Anomaly": {
+            "precision": 0.9722,
+            "recall": 0.9333,
+            "f1_score": 0.9524,
+            "support": 75
+        }
+    },
+    "confusion_matrix": {
+        "labels": [
+            "Normal Milk",
+            "Spoilage-Related Anomaly",
+            "Temperature Anomaly",
+            "Possible Adulteration",
+            "Composition Anomaly"
+        ],
+        "matrix": [
+            [
+                173,
+                0,
+                0,
+                0,
+                2
+            ],
+            [
+                0,
+                90,
+                0,
+                0,
+                0
+            ],
+            [
+                0,
+                0,
+                80,
+                0,
+                0
+            ],
+            [
+                0,
+                0,
+                0,
+                80,
+                0
+            ],
+            [
+                2,
+                0,
+                1,
+                2,
+                70
+            ]
+        ]
+    },
+    "sub_models_metrics": {
+        "is_spoilage": {
+            "name": "Spoilage Risk Detector",
+            "accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+        },
+        "is_temperature_abuse": {
+            "name": "Temperature Abuse Detector",
+            "accuracy": 0.938,
+            "precision": 0.8176,
+            "recall": 1.0,
+            "f1_score": 0.8997
+        },
+        "is_adulterated": {
+            "name": "Adulteration Risk Detector",
+            "accuracy": 0.816,
+            "precision": 0.4651,
+            "recall": 1.0,
+            "f1_score": 0.6349
+        },
+        "is_composition_anomaly": {
+            "name": "Composition Non-conformance Detector",
+            "accuracy": 0.812,
+            "precision": 0.4417,
+            "recall": 0.96,
+            "f1_score": 0.605
+        }
+    },
+    "trained_timestamp": "2026-11-25 19:32:34"
+}

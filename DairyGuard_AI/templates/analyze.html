@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block title %}Analyze Milk Sample | DairyGuard AI{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+        <h1 class="page-title">Milk Sample Quality Intake &amp; Analysis</h1>
+        <p class="page-subtitle mb-0">Enter laboratory or sensor measurements to execute Naive Bayes anomaly classification.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <a href="{{ url_for('history') }}" class="btn btn-dairy-outline">
+            <i class="bi bi-clock-history me-1"></i> Analysis History
+        </a>
+    </div>
+</div>
+
+<!-- Test Presets Bar -->
+<div class="content-card bg-light border-0 mb-4 p-3 shadow-none">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-lightning-charge-fill text-warning fs-5"></i>
+            <div>
+                <span class="fw-bold small text-dark d-block">Quick Test Presets:</span>
+                <span class="text-muted" style="font-size: 0.78rem;">Click a demonstration preset to automatically fill the form:</span>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="preset-btn" onclick="loadPreset('normal_cow')">
+                🥛 Normal Cow
+            </button>
+            <button type="button" class="preset-btn" onclick="loadPreset('normal_buffalo')">
+                🐃 Normal Buffalo
+            </button>
+            <button type="button" class="preset-btn text-primary border-primary" onclick="loadPreset('temperature_anomaly')">
+                🌡️ Temp Abuse
+            </button>
+            <button type="button" class="preset-btn text-warning border-warning" onclick="loadPreset('spoilage_anomaly')">
+                ⚠️ Spoilage / Acidic
+            </button>
+            <button type="button" class="preset-btn text-danger border-danger" onclick="loadPreset('adulteration_anomaly')">
+                🧪 Watered / Adulterated
+            </button>
+            <button type="button" class="preset-btn text-purple border-secondary" onclick="loadPreset('composition_anomaly')">
+                🔬 Mastitis / Defect
+            </button>
+        </div>
+    </div>
+</div>
+
+<form action="{{ url_for('analyze_sample') }}" method="POST" id="analysisForm" class="needs-validation" novalidate>
+    <div class="row g-4">
+        <!-- Section 1: Sample Metadata -->
+        <div class="col-lg-12">
+            <div class="content-card mb-0">
+                <div class="content-card-header">
+                    <h5 class="content-card-title">
+                        <i class="bi bi-info-circle text-primary"></i> 1. Sample Traceability &amp; Identification
+                    </h5>
+                    <span class="badge bg-light text-muted border">Mandatory Batch Metadata</span>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label for="sample_id" class="form-label">Sample Identifier <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="sample_id" name="sample_id" required
+                               placeholder="e.g. DG-20261125-01">
+                        <div class="form-hint">Unique laboratory or reception lot tracking ID.</div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="supplier_name" class="form-label">Dairy Farm / Supplier <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="supplier_name" name="supplier_name" required
+                               placeholder="e.g. Highland Dairy Co-operative">
+                        <div class="form-hint">Source dairy farm, depot, or tanker truck.</div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="collection_date" class="form-label">Collection Date &amp; Time <span class="text-danger">*</span></label>
+                        <input type="datetime-local" class="form-control" id="collection_date" name="collection_date" required>
+                        <div class="form-hint">Timestamp when milk was drawn from bulk tank.</div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="milk_type" class="form-label">Milk Species / Type <span class="text-danger">*</span></label>
+                        <select class="form-select" id="milk_type" name="milk_type" required>
+                            <option value="Cow" selected>🥛 Cow Milk</option>
+                            <option value="Buffalo">🐃 Buffalo Milk</option>
+                        </select>
+                        <div class="form-hint text-primary fw-medium">Reference limits adjust automatically.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Core Physico-Chemical Measurements -->
+        <div class="col-lg-6">
+            <div class="content-card h-100 mb-0">
+                <div class="content-card-header">
+                    <h5 class="content-card-title">
+                        <i class="bi bi-sliders text-success"></i> 2. Core Physico-Chemical Parameters
+                    </h5>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle">Required</span>
+                </div>
+
+                <div class="row g-3">
+                    <!-- Temperature -->
+                    <div class="col-md-6">
+                        <label for="temperature" class="form-label">Storage Temperature (°C) <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="number" step="0.1" class="form-control" id="temperature" name="temperature" required
+                                   min="-5" max="45" placeholder="e.g. 3.5">
+                            <span class="input-group-text">°C</span>
+                        </div>
+                        <div class="form-hint" id="hint-temp">Normal: 2.0 – 4.0 °C (Max 6.0 °C)</div>
+                    </div>
+
+                    <!-- pH -->
+                    <div class="col-md-6">
+                        <label for="ph" class="form-label">pH Value <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="number" step="0.01" class="form-control" id="ph" name="ph" required
+                                   min="3.0" max="9.0" placeholder="e.g. 6.65">
+                            <span class="input-group-text">pH</span>
+                        </div>
+                        <div class="form-hint" id="hint-ph">Normal: 6.50 – 6.80 pH</div>
+                    </div>
+
+                    <!-- Titratable Acidity -->
+                    <div class="col-md-6">
+                        <label for="acidity" class="form-label">Titratable Acidity (%) <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="number" step="0.001" class="form-control" id="acidity" name="acidity" required
+                                   min="0.05" max="0.60" placeholder="e.g. 0.14">
+                            <span class="input-group-text">% lactic</span>
+                        </div>
+                        <div class="form-hint" id="hint-acidity">Normal: 0.12 – 0.16 %</div>
+                    </div>
+
+                    <!-- Fat Content -->
+                    <div class="col-md-6">
+                        <label for="fat" class="form-label">Fat Content (%) <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="number" step="0.05" class="form-control" id="fat" name="fat" required
+                                   min="0.5" max="15.0" placeholder="e.g. 3.8">
+                            <span class="input-group-text">%</span>
+                        </div>
+                        <div class="form-hint" id="hint-fat">Cow: 3.2 – 4.8% | Buffalo: 6.0 – 8.5%</div>
+                    </div>
+
+                    <!-- Protein Content -->
+                    <div class="col-12">
+                        <label for="protein" class="form-label">Protein Content (%) <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="number" step="0.05" class="form-control" id="protein" name="protein" required
+                                   min="1.0" max="8.0" placeholder="e.g. 3.3">
+                            <span class="input-group-text">%</span>
+                        </div>
+                        <div class="form-hint" id="hint-protein">Cow: 3.0 – 3.7% | Buffalo: 3.5 – 4.4%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 3: Advanced Laboratory Parameters (Optional) -->
+        <div class="col-lg-6">
+            <div class="content-card h-100 mb-0">
+                <div class="content-card-header">
+                    <h5 class="content-card-title">
+                        <i class="bi bi-flask text-purple"></i> 3. Advanced Laboratory Parameters
+                    </h5>
+                    <span class="badge bg-light text-muted border">Optional (Defaults Applied If Empty)</span>
+                </div>
+
+                <div class="row g-3">
+                    <!-- Lactose -->
+                    <div class="col-md-6">
+                        <label for="lactose" class="form-label">Lactose Content (%)</label>
+                        <div class="input-group">
+                            <input type="number" step="0.05" class="form-control" id="lactose" name="lactose"
+                                   min="1.0" max="7.0" placeholder="e.g. 4.7">
+                            <span class="input-group-text">%</span>
+                        </div>
+                        <div class="form-hint" id="hint-lactose">Standard: 4.4 – 5.0 %</div>
+                    </div>
+
+                    <!-- Density -->
+                    <div class="col-md-6">
+                        <label for="density" class="form-label">Specific Gravity / Density (g/cm³)</label>
+                        <div class="input-group">
+                            <input type="number" step="0.0001" class="form-control" id="density" name="density"
+                                   min="1.010" max="1.050" placeholder="e.g. 1.0305">
+                            <span class="input-group-text">g/cm³</span>
+                        </div>
+                        <div class="form-hint" id="hint-density">Normal: 1.0280 – 1.0335</div>
+                    </div>
+
+                    <!-- Electrical Conductivity -->
+                    <div class="col-md-6">
+                        <label for="conductivity" class="form-label">Electrical Conductivity (mS/cm)</label>
+                        <div class="input-group">
+                            <input type="number" step="0.05" class="form-control" id="conductivity" name="conductivity"
+                                   min="1.5" max="12.0" placeholder="e.g. 4.6">
+                            <span class="input-group-text">mS/cm</span>
+                        </div>
+                        <div class="form-hint" id="hint-cond">Normal: 4.0 – 5.3 mS/cm</div>
+                    </div>
+
+                    <!-- Somatic Cell Count -->
+                    <div class="col-md-6">
+                        <label for="somatic_cell_count" class="form-label">Somatic Cell Count (SCC)</label>
+                        <div class="input-group">
+                            <input type="number" step="1" class="form-control" id="somatic_cell_count" name="somatic_cell_count"
+                                   min="10" max="2500" placeholder="e.g. 120">
+                            <span class="input-group-text">x10³ /mL</span>
+                        </div>
+                        <div class="form-hint" id="hint-scc">Healthy: &lt; 200 x10³ cells/mL</div>
+                    </div>
+
+                    <!-- Total Bacterial Count -->
+                    <div class="col-12">
+                        <label for="bacterial_count" class="form-label">Bacterial Count (TVC / Standard Plate Count)</label>
+                        <div class="input-group">
+                            <input type="number" step="1" class="form-control" id="bacterial_count" name="bacterial_count"
+                                   min="5" max="10000" placeholder="e.g. 45">
+                            <span class="input-group-text">x10³ CFU/mL</span>
+                        </div>
+                        <div class="form-hint" id="hint-bact">Grade A Quality: &lt; 100 x10³ CFU/mL</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Submit and Reset Buttons -->
+        <div class="col-12 text-end">
+            <button type="reset" class="btn btn-light border px-4 py-2 me-2">
+                <i class="bi bi-arrow-counterclockwise me-1"></i> Reset Fields
+            </button>
+            <button type="submit" class="btn btn-dairy-primary px-5 py-2 shadow-sm">
+                <i class="bi bi-cpu me-2"></i> Run Gaussian Naive Bayes Analysis
+            </button>
+        </div>
+    </div>
+</form>
+
+<!-- Toast for Preset Feedback -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="presetToast" class="toast align-items-center text-bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body">
+                <i class="bi bi-check2-circle me-1"></i> Test preset data loaded successfully!
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/form_validation.js') }}"></script>
+{% endblock %}

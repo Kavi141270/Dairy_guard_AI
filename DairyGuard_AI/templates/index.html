@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | DairyGuard AI – Milk Quality & Anomaly Detection{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+        <h1 class="page-title">Dairy Intelligence Dashboard</h1>
+        <p class="page-subtitle mb-0">Real-time surveillance, statistical variance, and Naive Bayes anomaly classification.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <a href="{{ url_for('analyze_sample') }}" class="btn btn-dairy-primary shadow-sm">
+            <i class="bi bi-plus-lg me-1"></i> Analyze Milk Sample
+        </a>
+    </div>
+</div>
+
+<!-- Key Performance & Anomaly Metrics Cards -->
+<div class="row g-3 mb-4">
+    <!-- Total Samples -->
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">Total Analyzed</div>
+                    <div class="stat-value">{{ stats.total_samples }}</div>
+                </div>
+                <div class="stat-icon-wrapper bg-light text-secondary">
+                    <i class="bi bi-clipboard2-data"></i>
+                </div>
+            </div>
+            <div class="small text-muted mt-2">
+                <i class="bi bi-database me-1"></i> Logged in SQLite Database
+            </div>
+        </div>
+    </div>
+
+    <!-- Normal Samples -->
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card stat-card-normal">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">Normal Samples</div>
+                    <div class="stat-value text-success">{{ stats.normal_samples }}</div>
+                </div>
+                <div class="stat-icon-wrapper">
+                    <i class="bi bi-check-circle-fill"></i>
+                </div>
+            </div>
+            <div class="small text-success mt-2 fw-medium">
+                {{ stats.normal_percentage }}% conforming to standards
+            </div>
+        </div>
+    </div>
+
+    <!-- Abnormal Samples -->
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card stat-card-abnormal">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">Abnormal Samples</div>
+                    <div class="stat-value text-danger">{{ stats.abnormal_samples }}</div>
+                </div>
+                <div class="stat-icon-wrapper">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                </div>
+            </div>
+            <div class="small text-danger mt-2 fw-medium">
+                {{ stats.abnormal_percentage }}% flagged with anomalies
+            </div>
+        </div>
+    </div>
+
+    <!-- Spoilage Anomalies -->
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card stat-card-spoilage">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">Spoilage Defects</div>
+                    <div class="stat-value text-warning">{{ stats.spoilage_anomalies }}</div>
+                </div>
+                <div class="stat-icon-wrapper">
+                    <i class="bi bi-biohazard"></i>
+                </div>
+            </div>
+            <div class="small text-muted mt-2">
+                Elevated acidity / microbial load
+            </div>
+        </div>
+    </div>
+
+    <!-- Temperature Anomalies -->
+    <div class="col-sm-6 col-lg-4">
+        <div class="stat-card stat-card-temp">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">Temperature Abuse</div>
+                    <div class="stat-value text-primary">{{ stats.temperature_anomalies }}</div>
+                </div>
+                <div class="stat-icon-wrapper">
+                    <i class="bi bi-thermometer-high"></i>
+                </div>
+            </div>
+            <div class="small text-muted mt-2">
+                Storage &gt; 6.0 °C (Cold-chain breach)
+            </div>
+        </div>
+    </div>
+
+    <!-- Adulteration Anomalies -->
+    <div class="col-sm-6 col-lg-4">
+        <div class="stat-card stat-card-adulteration">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">Possible Adulteration</div>
+                    <div class="stat-value" style="color: #db2777;">{{ stats.adulteration_anomalies }}</div>
+                </div>
+                <div class="stat-icon-wrapper">
+                    <i class="bi bi-moisture"></i>
+                </div>
+            </div>
+            <div class="small text-muted mt-2">
+                Watering / neutralizers / salts
+            </div>
+        </div>
+    </div>
+
+    <!-- Composition Anomalies -->
+    <div class="col-sm-6 col-lg-4">
+        <div class="stat-card stat-card-comp">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">Composition Defects</div>
+                    <div class="stat-value" style="color: #7c3aed;">{{ stats.composition_anomalies }}</div>
+                </div>
+                <div class="stat-icon-wrapper">
+                    <i class="bi bi-diagram-3"></i>
+                </div>
+            </div>
+            <div class="small text-muted mt-2">
+                Subclinical mastitis / atypical fat &amp; protein
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Interactive Charts Section -->
+<div class="row g-3 mb-4">
+    <!-- Donut Chart: Normal vs Abnormal -->
+    <div class="col-lg-5">
+        <div class="content-card h-100 mb-0">
+            <div class="content-card-header">
+                <h5 class="content-card-title">
+                    <i class="bi bi-pie-chart text-success"></i> Sample Conformance Ratio
+                </h5>
+                <span class="badge bg-light text-dark border">Real-Time DB</span>
+            </div>
+            <div class="p-2" style="position: relative; height: 260px;">
+                <canvas id="statusChart"></canvas>
+            </div>
+            <div class="text-center small text-muted mt-2">
+                Proportion of batches meeting regulatory hygiene standards vs flagged defects.
+            </div>
+        </div>
+    </div>
+
+    <!-- Bar Chart: Anomaly Distribution -->
+    <div class="col-lg-7">
+        <div class="content-card h-100 mb-0">
+            <div class="content-card-header">
+                <h5 class="content-card-title">
+                    <i class="bi bi-bar-chart-line text-primary"></i> Anomaly Classification Breakdown
+                </h5>
+                <span class="badge bg-light text-dark border">Gaussian Naive Bayes</span>
+            </div>
+            <div class="p-2" style="position: relative; height: 260px;">
+                <canvas id="anomalyChart"></canvas>
+            </div>
+            <div class="text-center small text-muted mt-2">
+                Categorized distribution of identified non-conformances across all recorded intakes.
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Analysis History Table -->
+<div class="content-card">
+    <div class="content-card-header">
+        <h5 class="content-card-title">
+            <i class="bi bi-clock-history text-secondary"></i> Recent Milk Quality Analyses
+        </h5>
+        <a href="{{ url_for('history') }}" class="btn btn-sm btn-dairy-outline">
+            View All History <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+
+    {% if stats.recent_samples %}
+        <div class="table-responsive">
+            <table class="dg-table">
+                <thead>
+                    <tr>
+                        <th>Sample ID</th>
+                        <th>Supplier / Facility</th>
+                        <th>Collection Date</th>
+                        <th>Milk Type</th>
+                        <th>Classification</th>
+                        <th>Detected Anomaly</th>
+                        <th>Confidence</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in stats.recent_samples %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('view_result', sample_id=item.sample_id) }}" class="fw-bold text-decoration-none text-dark">
+                                    {{ item.sample_id }}
+                                </a>
+                            </td>
+                            <td>{{ item.supplier_name }}</td>
+                            <td>{{ item.collection_date }}</td>
+                            <td>
+                                <span class="badge bg-light text-dark border">
+                                    {% if item.milk_type == 'Cow' %}🥛 Cow{% else %}🐃 Buffalo{% endif %}
+                                </span>
+                            </td>
+                            <td>
+                                {% if item.overall_status == 'NORMAL' %}
+                                    <span class="badge-status badge-status-normal">
+                                        <i class="bi bi-check-circle-fill"></i> NORMAL
+                                    </span>
+                                {% else %}
+                                    <span class="badge-status badge-status-abnormal">
+                                        <i class="bi bi-exclamation-triangle-fill"></i> ABNORMAL
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.primary_anomaly == 'Normal Milk' %}
+                                    <span class="badge-pill-anomaly anomaly-normal">None (Standard)</span>
+                                {% elif item.primary_anomaly == 'Spoilage-Related Anomaly' %}
+                                    <span class="badge-pill-anomaly anomaly-spoilage">Spoilage Risk</span>
+                                {% elif item.primary_anomaly == 'Temperature Anomaly' %}
+                                    <span class="badge-pill-anomaly anomaly-temperature">Temperature Abuse</span>
+                                {% elif item.primary_anomaly == 'Possible Adulteration' %}
+                                    <span class="badge-pill-anomaly anomaly-adulteration">Adulteration Risk</span>
+                                {% else %}
+                                    <span class="badge-pill-anomaly anomaly-composition">Composition Defect</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress flex-grow-1" style="height: 6px; width: 60px;">
+                                        <div class="progress-bar {% if item.overall_status == 'NORMAL' %}bg-success{% else %}bg-danger{% endif %}"
+                                             role="progressbar" style="width: {{ (item.confidence_score * 100)|round(1) }}%;"></div>
+                                    </div>
+                                    <span class="small fw-semibold">{{ (item.confidence_score * 100)|round(1) }}%</span>
+                                </div>
+                            </td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('view_result', sample_id=item.sample_id) }}" class="btn btn-outline-secondary" title="View Diagnosis">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a href="{{ url_for('download_report', sample_id=item.sample_id) }}" class="btn btn-outline-success" title="Download PDF Report">
+                                        <i class="bi bi-file-earmark-pdf"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-inbox text-muted fs-1 d-block mb-3"></i>
+            <h6 class="text-dark">No Milk Analyses Found</h6>
+            <p class="text-muted small">Run your first milk measurement analysis to populate the system dashboard.</p>
+            <a href="{{ url_for('analyze_sample') }}" class="btn btn-dairy-primary btn-sm">
+                Analyze New Sample
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/dashboard_charts.js') }}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const chartData = {{ stats.chart_data|tojson }};
+        initDashboardCharts(chartData);
+    });
+</script>
+{% endblock %}

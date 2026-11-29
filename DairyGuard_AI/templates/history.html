@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}Analysis History | DairyGuard AI{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+        <h1 class="page-title">Milk Sample Quality History</h1>
+        <p class="page-subtitle mb-0">Browse, filter, audit, and retrieve past milk intake analyses and generated PDF reports.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <a href="{{ url_for('analyze_sample') }}" class="btn btn-dairy-primary shadow-sm">
+            <i class="bi bi-plus-lg me-1"></i> New Sample Analysis
+        </a>
+    </div>
+</div>
+
+<!-- Search and Filtering Controls -->
+<div class="content-card mb-4">
+    <form action="{{ url_for('history') }}" method="GET" class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label for="search" class="form-label">Search Sample ID or Supplier</label>
+            <div class="input-group">
+                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" class="form-control border-start-0" id="search" name="search"
+                       value="{{ search_query }}" placeholder="Search by ID or supplier...">
+            </div>
+        </div>
+
+        <div class="col-md-2">
+            <label for="status" class="form-label">Status Filter</label>
+            <select class="form-select" id="status" name="status">
+                <option value="ALL" {% if status_filter == 'ALL' %}selected{% endif %}>All Statuses</option>
+                <option value="NORMAL" {% if status_filter == 'NORMAL' %}selected{% endif %}>Conforming (Normal)</option>
+                <option value="ABNORMAL" {% if status_filter == 'ABNORMAL' %}selected{% endif %}>Defective (Abnormal)</option>
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <label for="anomaly" class="form-label">Anomaly Category</label>
+            <select class="form-select" id="anomaly" name="anomaly">
+                <option value="ALL" {% if anomaly_filter == 'ALL' %}selected{% endif %}>All Anomalies</option>
+                <option value="Normal Milk" {% if anomaly_filter == 'Normal Milk' %}selected{% endif %}>Normal Milk</option>
+                <option value="Spoilage-Related Anomaly" {% if anomaly_filter == 'Spoilage-Related Anomaly' %}selected{% endif %}>Spoilage-Related</option>
+                <option value="Temperature Anomaly" {% if anomaly_filter == 'Temperature Anomaly' %}selected{% endif %}>Temperature Abuse</option>
+                <option value="Possible Adulteration" {% if anomaly_filter == 'Possible Adulteration' %}selected{% endif %}>Possible Adulteration</option>
+                <option value="Composition Anomaly" {% if anomaly_filter == 'Composition Anomaly' %}selected{% endif %}>Composition Anomaly</option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <label for="milk_type" class="form-label">Milk Species</label>
+            <select class="form-select" id="milk_type" name="milk_type">
+                <option value="ALL" {% if milk_type_filter == 'ALL' %}selected{% endif %}>All Types</option>
+                <option value="Cow" {% if milk_type_filter == 'Cow' %}selected{% endif %}>Cow Milk</option>
+                <option value="Buffalo" {% if milk_type_filter == 'Buffalo' %}selected{% endif %}>Buffalo Milk</option>
+            </select>
+        </div>
+
+        <div class="col-md-1 d-flex gap-2">
+            <button type="submit" class="btn btn-dairy-primary w-100" title="Apply Filter">
+                <i class="bi bi-funnel"></i>
+            </button>
+            <a href="{{ url_for('history') }}" class="btn btn-light border" title="Reset Filters">
+                <i class="bi bi-x-lg"></i>
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Samples History Table -->
+<div class="content-card">
+    <div class="content-card-header">
+        <h5 class="content-card-title">
+            <i class="bi bi-list-check text-success"></i> Registered Analysis Records
+        </h5>
+        <span class="badge bg-light text-dark border">{{ samples|length }} Records Displayed</span>
+    </div>
+
+    {% if samples %}
+        <div class="table-responsive">
+            <table class="dg-table">
+                <thead>
+                    <tr>
+                        <th>Sample ID</th>
+                        <th>Supplier / Facility</th>
+                        <th>Collection Date</th>
+                        <th>Species</th>
+                        <th>Classification</th>
+                        <th>Primary Anomaly</th>
+                        <th>Confidence</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in samples %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('view_result', sample_id=item.sample_id) }}" class="fw-bold text-dark text-decoration-none">
+                                    {{ item.sample_id }}
+                                </a>
+                            </td>
+                            <td>{{ item.supplier_name }}</td>
+                            <td>{{ item.collection_date }}</td>
+                            <td>
+                                <span class="badge bg-light text-dark border">
+                                    {% if item.milk_type == 'Cow' %}🥛 Cow{% else %}🐃 Buffalo{% endif %}
+                                </span>
+                            </td>
+                            <td>
+                                {% if item.overall_status == 'NORMAL' %}
+                                    <span class="badge-status badge-status-normal">
+                                        <i class="bi bi-check-circle-fill"></i> NORMAL
+                                    </span>
+                                {% else %}
+                                    <span class="badge-status badge-status-abnormal">
+                                        <i class="bi bi-exclamation-triangle-fill"></i> ABNORMAL
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.primary_anomaly == 'Normal Milk' %}
+                                    <span class="badge-pill-anomaly anomaly-normal">Normal Milk</span>
+                                {% elif item.primary_anomaly == 'Spoilage-Related Anomaly' %}
+                                    <span class="badge-pill-anomaly anomaly-spoilage">Spoilage Risk</span>
+                                {% elif item.primary_anomaly == 'Temperature Anomaly' %}
+                                    <span class="badge-pill-anomaly anomaly-temperature">Temperature Abuse</span>
+                                {% elif item.primary_anomaly == 'Possible Adulteration' %}
+                                    <span class="badge-pill-anomaly anomaly-adulteration">Adulteration Risk</span>
+                                {% else %}
+                                    <span class="badge-pill-anomaly anomaly-composition">Composition Defect</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="fw-semibold small">{{ (item.confidence_score * 100)|round(1) }}%</span>
+                            </td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('view_result', sample_id=item.sample_id) }}" class="btn btn-outline-secondary" title="View Diagnosis">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a href="{{ url_for('download_report', sample_id=item.sample_id) }}" class="btn btn-outline-success" title="Download PDF Report">
+                                        <i class="bi bi-file-earmark-pdf"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-outline-danger" title="Delete Record"
+                                            onclick="confirmDelete('{{ item.sample_id }}')">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-filter-circle text-muted fs-1 d-block mb-3"></i>
+            <h6 class="text-dark">No Matching Sample Records</h6>
+            <p class="text-muted small">Try adjusting your search query or filter options.</p>
+            <a href="{{ url_for('history') }}" class="btn btn-sm btn-light border">
+                Clear Filters
+            </a>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="deleteModalLabel"><i class="bi bi-exclamation-triangle-fill me-2"></i> Confirm Record Deletion</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete milk sample record <strong id="deleteSampleIdText"></strong>?</p>
+                <p class="small text-muted mb-0">This will permanently delete the sample data, measurement history, and its associated PDF report file from the system.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteForm" method="POST" action="">
+                    <button type="submit" class="btn btn-danger">Yes, Delete Permanently</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function confirmDelete(sampleId) {
+        document.getElementById('deleteSampleIdText').textContent = sampleId;
+        document.getElementById('deleteForm').action = "/delete-sample/" + sampleId;
+        const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        deleteModal.show();
+    }
+</script>
+{% endblock %}

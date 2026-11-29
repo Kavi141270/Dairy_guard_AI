@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Dairy Quality Standards &amp; Lab Guidelines | DairyGuard AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Dairy Quality Standards &amp; Testing Reference</h1>
+    <p class="page-subtitle mb-0">Physico-chemical benchmarks, regulatory thresholds (Codex STAN 206 / FSSAI), and confirmatory laboratory methods.</p>
+</div>
+
+<!-- Comparison Table: Cow vs Buffalo Reference Ranges -->
+<div class="content-card mb-4">
+    <div class="content-card-header">
+        <h5 class="content-card-title">
+            <i class="bi bi-file-earmark-spreadsheet text-success"></i> Regulatory Quality Benchmarks: Cow vs Buffalo Milk
+        </h5>
+        <span class="badge bg-light text-dark border">Standard Intake Specifications</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="dg-table">
+            <thead>
+                <tr>
+                    <th>Quality Parameter</th>
+                    <th>Standard Unit</th>
+                    <th>Cow Milk Reference Range</th>
+                    <th>Buffalo Milk Reference Range</th>
+                    <th>Non-Conformance Indication</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="fw-bold">Storage Temperature</td>
+                    <td>°C</td>
+                    <td><span class="badge bg-success-subtle text-success">2.0 – 4.0 °C (Max 6.0 °C)</span></td>
+                    <td><span class="badge bg-success-subtle text-success">2.0 – 4.0 °C (Max 6.0 °C)</span></td>
+                    <td class="small text-muted">&gt; 6.0 °C indicates cold-chain breach and promotes rapid microbial spoilage.</td>
+                </tr>
+                <tr>
+                    <td class="fw-bold">pH Value</td>
+                    <td>pH</td>
+                    <td>6.50 – 6.80 (Typ. 6.65)</td>
+                    <td>6.55 – 6.82 (Typ. 6.68)</td>
+                    <td class="small text-muted">&lt; 6.50 = Bacterial lactic souring; &gt; 6.80 = Mastitis or added neutralizers.</td>
+                </tr>
+                <tr>
+                    <td class="fw-bold">Titratable Acidity</td>
+                    <td>% lactic acid</td>
+                    <td>0.12 – 0.16 %</td>
+                    <td>0.13 – 0.17 %</td>
+                    <td class="small text-muted">&gt; 0.18 % = Sour milk; positive Clot-on-Boiling (COB); curdles during heat processing.</td>
+                </tr>
+                <tr>
+                    <td class="fw-bold">Fat Content</td>
+                    <td>% (w/w)</td>
+                    <td>3.20 – 4.80 % (Min 3.2%)</td>
+                    <td>6.00 – 8.50 % (Min 6.0%)</td>
+                    <td class="small text-muted">Deficit indicates fat skimming or dilution with water.</td>
+                </tr>
+                <tr>
+                    <td class="fw-bold">Protein Content</td>
+                    <td>% (w/w)</td>
+                    <td>3.00 – 3.70 % (Min 3.0%)</td>
+                    <td>3.50 – 4.40 % (Min 3.5%)</td>
+                    <td class="small text-muted">Deficit points to water adulteration or herd nutritional deficiencies.</td>
+                </tr>
+                <tr>
+                    <td class="fw-bold">Lactose Content</td>
+                    <td>% (w/w)</td>
+                    <td>4.40 – 5.00 %</td>
+                    <td>4.70 – 5.40 %</td>
+                    <td class="small text-muted">Depletion occurs in mastitis or when lactic acid bacteria ferment lactose.</td>
+                </tr>
+                <tr>
+                    <td class="fw-bold">Specific Gravity / Density</td>
+                    <td>g/cm³ at 20°C</td>
+                    <td>1.0280 – 1.0335</td>
+                    <td>1.0300 – 1.0350</td>
+                    <td class="small text-muted">&lt; 1.0280 = Water adulteration; &gt; 1.0350 = Skimming or added salts/solids.</td>
+                </tr>
+                <tr>
+                    <td class="fw-bold">Electrical Conductivity</td>
+                    <td>mS/cm</td>
+                    <td>4.00 – 5.30</td>
+                    <td>3.80 – 5.10</td>
+                    <td class="small text-muted">&gt; 5.50 mS/cm indicates ionic leakage in mastitis or added electrolyte adulterants.</td>
+                </tr>
+                <tr>
+                    <td class="fw-bold">Somatic Cell Count (SCC)</td>
+                    <td>x10³ cells/mL</td>
+                    <td>&lt; 200 (Healthy Udder)</td>
+                    <td>&lt; 200 (Healthy Udder)</td>
+                    <td class="small text-muted">200 – 400 = Subclinical mastitis; &gt; 400 = Clinical mastitis infection.</td>
+                </tr>
+                <tr>
+                    <td class="fw-bold">Total Bacterial Count (TVC)</td>
+                    <td>x10³ CFU/mL</td>
+                    <td>&lt; 100 (Grade A Quality)</td>
+                    <td>&lt; 100 (Grade A Quality)</td>
+                    <td class="small text-muted">&gt; 100 = Sub-standard hygiene; &gt; 500 = Severe contamination / spoilage.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Laboratory Confirmatory Methods Guide -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="content-card h-100 mb-0">
+            <div class="content-card-header">
+                <h5 class="content-card-title">
+                    <i class="bi bi-tools text-primary"></i> Confirmatory Analytical Laboratory Protocols
+                </h5>
+            </div>
+
+            <div class="d-flex flex-column gap-3 small">
+                <div class="p-3 bg-light rounded-3 border">
+                    <div class="fw-bold text-dark mb-1">1. Gerber Method (ISO 1211 / AOAC) — Fat Content</div>
+                    <div class="text-muted">Sulfuric acid digests milk proteins; amyl alcohol releases fat for quantitative centrifugal separation in calibrated butyrometers.</div>
+                </div>
+
+                <div class="p-3 bg-light rounded-3 border">
+                    <div class="fw-bold text-dark mb-1">2. Kjeldahl Digestion (ISO 8968) — Crude Protein</div>
+                    <div class="text-muted">Acid digestion converts organic nitrogen into ammonium sulfate, titrated to calculate total protein (Total Nitrogen × 6.38).</div>
+                </div>
+
+                <div class="p-3 bg-light rounded-3 border">
+                    <div class="fw-bold text-dark mb-1">3. Freezing Point Cryoscope (ISO 5764) — Water Adulteration</div>
+                    <div class="text-muted">Measures Freezing Point Depression (FPD). Pure milk freezes at -0.525°C to -0.550°C (Hortvet). Any rise toward 0°C confirms added water with 0.1% accuracy.</div>
+                </div>
+
+                <div class="p-3 bg-light rounded-3 border">
+                    <div class="fw-bold text-dark mb-1">4. Resazurin Dye Reduction Test (10-min / 1-hour)</div>
+                    <div class="text-muted">Active bacteria consume dissolved oxygen and reduce blue resazurin dye to pink resorufin and white dihydroresorufin, screening microbial viability.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="content-card h-100 mb-0">
+            <div class="content-card-header">
+                <h5 class="content-card-title">
+                    <i class="bi bi-shield-exclamation text-warning"></i> Scientific Distinction &amp; Operational Boundaries
+                </h5>
+            </div>
+
+            <div class="alert alert-warning border small text-dark mb-3">
+                <i class="bi bi-exclamation-triangle-fill me-1 text-warning"></i> <strong>Critical Quality Assurance Notice:</strong>
+                A machine learning classification algorithm provides rapid, non-destructive prioritization and screening. It does <em>not</em> replace statutory regulatory food testing.
+            </div>
+
+            <p class="small text-muted mb-3">
+                <strong>Why Naive Bayes for Dairy Anomaly Detection?</strong>
+                Dairy intake quality control demands sub-second classification on multi-spectral and physico-chemical sensor readings. Gaussian Naive Bayes is uniquely suited because:
+            </p>
+            <ul class="small text-muted ps-3 mb-3">
+                <li>It evaluates calibrated posterior probabilities P(C_k | X) with minimal computational overhead.</li>
+                <li>It handles real-valued sensory data with Gaussian likelihood modeling.</li>
+                <li>It operates reliably even with small to moderate training datasets without catastrophic overfitting.</li>
+                <li>It provides transparent explainability by isolating individual feature likelihood deviations.</li>
+            </ul>
+
+            <div class="p-3 bg-light rounded-3 border small text-muted">
+                <strong>Corrective Action Principle:</strong> When an anomaly is detected, milk batches should be isolated in designated buffer chillers, followed immediately by targeted confirmatory testing (cryoscopy for adulteration, COB/MBRT for spoilage, CMT for somatic cells).
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
